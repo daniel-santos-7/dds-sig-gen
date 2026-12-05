@@ -14,7 +14,6 @@ use IEEE.numeric_std.all;
 
 entity sig_gen_tb is
     generic (
-        PHA_ACC_BITS  : natural := 32;
         FREQ_HZ       : natural := 1000000;
         PHASE_DEG     : natural := 0;
         AMP_VAL       : natural := 65535;
