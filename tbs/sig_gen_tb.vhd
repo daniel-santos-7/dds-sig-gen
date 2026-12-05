@@ -81,12 +81,25 @@ begin
     clk_i <= not clk_i after (CLK_PERIOD / 2) when clk_en else '0';
 
     stim_process : process
+        variable trig : std_logic_vector(DATA_WIDTH-1 downto 0);
     begin
         report "freq=" & img(TC.freq_hz) & " Hz, pulse=" & integer'image(TC.pulse_len) & " cycles";
         clk_en <= true;
 
         wb_init(wb);
         wb_reset(clk_i, rst_i);
+
+        -- A trigger with ENV still at its reset value of 0 must be dropped,
+        -- not hang the FSM in ACTIVE (issue #7)
+        wb_write(clk_i, wb, REG_TRIG, x"00000001");
+        wb_read(clk_i, wb, REG_TRIG, trig);
+        assert trig(1 downto 0) = "10"
+            report "TRIG with ENV=0 was not dropped: valid=" & std_logic'image(trig(0))
+                 & ", ready=" & std_logic'image(trig(1))
+            severity failure;
+        assert active = '0'
+            report "TRIG with ENV=0 started a pulse" severity failure;
+
         wb_write_config(clk_i, wb, REGS);
 
         write_case_file(CASE_FILE, TC);

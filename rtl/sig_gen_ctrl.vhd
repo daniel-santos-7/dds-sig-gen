@@ -54,6 +54,8 @@ architecture rtl of sig_gen_ctrl is
     signal ready         : std_logic;
     signal sync          : std_logic;
     signal delay_cnt_en  : std_logic;
+    signal env_zero      : std_logic;
+    signal valid         : std_logic;
 
 begin
 
@@ -65,7 +67,7 @@ begin
             else
                 case state_reg is
                     when IDLE =>
-                        if valid_i = '1' then
+                        if valid = '1' then
                             state_reg <= ACTIVE;
                         end if;
 
@@ -105,7 +107,10 @@ begin
         end case;
     end process ctrl_output;
 
-    sync  <= valid_i and ready;
+    env_zero <= '1' when unsigned(env_i) = 0 else '0';
+    valid    <= valid_i and not env_zero;
+
+    sync  <= valid and ready;
 
     param_reg : process(clk_i)
     begin

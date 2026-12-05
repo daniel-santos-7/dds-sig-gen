@@ -42,7 +42,7 @@ wb_sig_gen              Wishbone B4 pipelined slave
 | `0x5` | DELAY | Inter-pulse delay (cycles) |
 | `0x6` | TRIG  | Write bit 0 to trigger a pulse |
 
-Parameters are latched when the pulse starts, and a trigger issued during a pulse is queued.
+Parameters are latched when the pulse starts, and a trigger issued during a pulse is queued. A trigger with `ENV = 0` is dropped without producing a pulse.
 
 The DRAG register does not hold the coefficient β directly. Write
 
