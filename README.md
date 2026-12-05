@@ -95,6 +95,7 @@ make fit        # fit a sine + Gaussian-envelope model to the I/Q samples
 make spectrum   # spectral metrics (SFDR/SNR/SINAD/ENOB)
 make luts       # regenerate rtl/sine_lut_pkg.vhd + rtl/envelope_lut_pkg.vhd
 make sweep SWEEP_ARGS="--freq 1e5,1e6 --drag 0,0.25,0.5"   # batch run+fit over a grid
+make figures    # plot pulse_{iq,fit,envelope,cycles}.{pdf,png,svg} from the run's samples (FIGURES_ARGS="--only pulse_iq")
 make clean      # remove work/, output/, .import, .make
 make distclean  # also remove py/.venv
 ```
