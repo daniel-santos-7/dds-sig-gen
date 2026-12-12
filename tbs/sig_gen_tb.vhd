@@ -9,6 +9,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;
 use IEEE.math_real.all;
 use work.sig_gen_tb_pkg.all;
+use work.wb_sig_gen_pkg.all;
 use work.sine_lut_pkg.OUT_RES_BITS;
 use IEEE.numeric_std.all;
 
@@ -56,8 +57,6 @@ architecture tb of sig_gen_tb is
 begin
 
     uut : entity work.wb_sig_gen generic map (
-        DATA_WIDTH   => DATA_WIDTH,
-        ADDR_WIDTH   => ADDR_WIDTH,
         PHA_ACC_BITS => PHA_ACC_BITS,
         ENV_ACC_BITS => ENV_ACC_BITS
     ) port map (
@@ -99,7 +98,18 @@ begin
         assert active = '0'
             report "TRIG with ENV=0 started a pulse" severity failure;
 
-        wb_write_config(clk_i, wb, REGS);
+        wb_write_params(clk_i, wb, REGS);
+
+        -- A TRIG write that does not select byte 0 must leave valid_reg alone,
+        -- so no pulse may start (issue #10)
+        wb_write(clk_i, wb, REG_TRIG, x"00000001", "1110");
+        wb_read(clk_i, wb, REG_TRIG, trig);
+        assert trig(1 downto 0) = "10"
+            report "TRIG with sel_i(0)='0' was not ignored: valid=" & std_logic'image(trig(0))
+                 & ", ready=" & std_logic'image(trig(1))
+            severity failure;
+
+        wb_write(clk_i, wb, REG_TRIG, x"00000001");
 
         write_case_file(CASE_FILE, TC);
         write_reg_file(REG_FILE, REGS);

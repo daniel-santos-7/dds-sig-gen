@@ -8,17 +8,17 @@
 
 library IEEE;
 use IEEE.std_logic_1164.all;
+use work.wb_sig_gen_pkg.all;
 
 entity sig_gen_csrs is
     generic (
-        DATA_WIDTH   : natural := 32;
         PHA_ACC_BITS : natural := 32;
         ENV_ACC_BITS : natural := 32
     );
     port (
         rst_i   : in  std_logic;
         clk_i   : in  std_logic;
-        adr_i   : in  std_logic_vector(2 downto 0);
+        adr_i   : in  std_logic_vector(ADDR_WIDTH-1 downto 0);
         cyc_i   : in  std_logic;
         stb_i   : in  std_logic;
         we_i    : in  std_logic;
@@ -39,14 +39,6 @@ entity sig_gen_csrs is
 end entity sig_gen_csrs;
 
 architecture rtl of sig_gen_csrs is
-
-    constant REG_FTW   : std_logic_vector(2 downto 0) := "000";
-    constant REG_POW   : std_logic_vector(2 downto 0) := "001";
-    constant REG_AMP   : std_logic_vector(2 downto 0) := "010";
-    constant REG_DRAG  : std_logic_vector(2 downto 0) := "011";
-    constant REG_ENV   : std_logic_vector(2 downto 0) := "100";
-    constant REG_DELAY : std_logic_vector(2 downto 0) := "101";
-    constant REG_TRIG  : std_logic_vector(2 downto 0) := "110";
 
     signal csr_req : std_logic;
     signal ack_reg : std_logic;
@@ -130,7 +122,9 @@ begin
                                 end if;
                             end loop;
                         when REG_TRIG =>
-                            valid_reg <= dat_i(0);
+                            if sel_i(0) = '1' then
+                                valid_reg <= dat_i(0);
+                            end if;
                         when others =>
                             null;
                     end case;

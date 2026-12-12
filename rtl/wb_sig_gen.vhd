@@ -9,11 +9,10 @@
 library IEEE;
 use IEEE.std_logic_1164.all;
 use work.sine_lut_pkg.OUT_RES_BITS;
+use work.wb_sig_gen_pkg.all;
 
 entity wb_sig_gen is
     generic (
-        DATA_WIDTH   : natural := 32;
-        ADDR_WIDTH   : natural := 3;
         PHA_ACC_BITS : natural := 32;
         ENV_ACC_BITS : natural := 32
     );
@@ -49,7 +48,6 @@ architecture rtl of wb_sig_gen is
 begin
 
     wb_sig_gen_sig_gen_csrs : entity work.sig_gen_csrs generic map (
-        DATA_WIDTH   => DATA_WIDTH,
         PHA_ACC_BITS => PHA_ACC_BITS,
         ENV_ACC_BITS => ENV_ACC_BITS
     ) port map (

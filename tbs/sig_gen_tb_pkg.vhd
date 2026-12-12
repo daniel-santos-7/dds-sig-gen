@@ -11,11 +11,9 @@ use IEEE.numeric_std.all;
 use IEEE.math_real.all;
 use STD.textio.all;
 use IEEE.std_logic_textio.all;
+use work.wb_sig_gen_pkg.all;
 
 package sig_gen_tb_pkg is
-
-    constant DATA_WIDTH : natural := 32;
-    constant ADDR_WIDTH : natural := 3;
 
     type test_case_t is record
         freq_hz   : real;
@@ -42,14 +40,6 @@ package sig_gen_tb_pkg is
     procedure write_case_file(file_name : string; tv : test_case_t);
     procedure write_reg_file(file_name : string; regs : reg_values_t);
 
-    constant REG_FTW   : std_logic_vector(ADDR_WIDTH-1 downto 0) := "000"; -- 0x0
-    constant REG_POW   : std_logic_vector(ADDR_WIDTH-1 downto 0) := "001"; -- 0x1
-    constant REG_AMP   : std_logic_vector(ADDR_WIDTH-1 downto 0) := "010"; -- 0x2
-    constant REG_DRAG  : std_logic_vector(ADDR_WIDTH-1 downto 0) := "011"; -- 0x3
-    constant REG_ENV   : std_logic_vector(ADDR_WIDTH-1 downto 0) := "100"; -- 0x4
-    constant REG_DELAY : std_logic_vector(ADDR_WIDTH-1 downto 0) := "101"; -- 0x5
-    constant REG_TRIG  : std_logic_vector(ADDR_WIDTH-1 downto 0) := "110"; -- 0x6
-
     type wb_bus is record
         adr_i   : std_logic_vector(ADDR_WIDTH-1 downto 0);
         cyc_i   : std_logic;
@@ -70,7 +60,8 @@ package sig_gen_tb_pkg is
         signal clk   : in std_logic;
         signal wb    : inout wb_bus;
         constant adr : std_logic_vector(ADDR_WIDTH-1 downto 0);
-        constant dat : std_logic_vector(DATA_WIDTH-1 downto 0)
+        constant dat : std_logic_vector(DATA_WIDTH-1 downto 0);
+        constant sel : std_logic_vector(DATA_WIDTH/8-1 downto 0) := (others => '1')
     );
 
     procedure wb_read (
@@ -80,7 +71,7 @@ package sig_gen_tb_pkg is
         variable dat : out std_logic_vector(DATA_WIDTH-1 downto 0)
     );
 
-    procedure wb_write_config (
+    procedure wb_write_params (
         signal clk    : in std_logic;
         signal wb     : inout wb_bus;
         constant regs : reg_values_t
@@ -192,13 +183,14 @@ package body sig_gen_tb_pkg is
         signal clk   : in std_logic;
         signal wb    : inout wb_bus;
         constant adr : std_logic_vector(ADDR_WIDTH-1 downto 0);
-        constant dat : std_logic_vector(DATA_WIDTH-1 downto 0)
+        constant dat : std_logic_vector(DATA_WIDTH-1 downto 0);
+        constant sel : std_logic_vector(DATA_WIDTH/8-1 downto 0) := (others => '1')
     ) is
     begin
         wait until rising_edge(clk);
         wb.adr_i <= adr;
         wb.dat_i <= dat;
-        wb.sel_i <= (others => '1');
+        wb.sel_i <= sel;
         wb.cyc_i <= '1';
         wb.stb_i <= '1';
         wb.we_i  <= '1';
@@ -242,20 +234,18 @@ package body sig_gen_tb_pkg is
         wb.cyc_i <= '0';
     end procedure wb_read;
 
-    procedure wb_write_config (
+    procedure wb_write_params (
         signal clk    : in std_logic;
         signal wb     : inout wb_bus;
         constant regs : reg_values_t
     ) is
-        constant WRITE_COMMAND : std_logic_vector(DATA_WIDTH-1 downto 0) := x"00000001";
     begin
         wb_write(clk, wb, REG_FTW, regs.ftw);
         wb_write(clk, wb, REG_POW, regs.pow);
         wb_write(clk, wb, REG_AMP, regs.amp);
         wb_write(clk, wb, REG_DRAG, regs.drag);
         wb_write(clk, wb, REG_ENV, regs.env);
-        wb_write(clk, wb, REG_TRIG, WRITE_COMMAND);
-    end procedure wb_write_config;
+    end procedure wb_write_params;
 
     procedure wb_reset (
         signal clk : in std_logic;
