@@ -46,8 +46,11 @@ def generate_sine_pkg(lut_addr_bits=10, out_res_bits=12, initial_phase=0, final_
     delta = (final_phase - initial_phase) / 180 * math.pi
     omega = delta / samples
     phi = initial_phase / 180 * math.pi
-    sine_values = [amplitude * math.sin(omega * n + phi) for n in range(samples)]
-    hex_values = [_int_to_vhdl_bit_str(int(v), out_res_bits) for v in sine_values]
+    # Sampled at half-step offsets so the table is symmetric under the
+    # N-1-k mirror sin_pac uses for quadrants 1 and 3. Sampling at n*delta
+    # instead would repeat the peak and the zero crossing (issue #5).
+    sine_values = [amplitude * math.sin(omega * (n + 0.5) + phi) for n in range(samples)]
+    hex_values = [_int_to_vhdl_bit_str(int(round(v)), out_res_bits) for v in sine_values]
     lut = ',\n\t\t'.join(hex_values)
 
     return f'''{_header("sine_lut_pkg", "generated quarter-wave sine lookup table")}library IEEE;
