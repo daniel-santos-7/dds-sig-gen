@@ -40,10 +40,14 @@ architecture rtl of iq_mod is
     -- are always a non-negative remainder in two's complement, so every sample
     -- is biased down by half an LSB. Adding this first re-centres the error.
     -- It folds into the adders below as a carry-in, so it costs no hardware.
-    constant ROUND_HALF : signed(2*OUT_RES_BITS downto 0) := (OUT_RES_BITS => '1', others => '0');
+    constant ROUND_HALF : signed(2*OUT_RES_BITS downto 0) := (OUT_RES_BITS-1 => '1', others => '0');
 
     signal sig_i : signed(2*OUT_RES_BITS downto 0);
     signal sig_q : signed(2*OUT_RES_BITS downto 0);
+
+    -- Set when the sum does not fit the output slice
+    signal sig_i_ovf : std_logic;
+    signal sig_q_ovf : std_logic;
 
     signal i_reg : std_logic_vector(OUT_RES_BITS-1 downto 0);
     signal q_reg : std_logic_vector(OUT_RES_BITS-1 downto 0);
@@ -75,6 +79,9 @@ begin
     sig_i <= cos_gauss_reg - sin_drag_reg + ROUND_HALF;
     sig_q <= sin_gauss_reg + cos_drag_reg + ROUND_HALF;
 
+    sig_i_ovf <= sig_i(2*OUT_RES_BITS) xor sig_i(2*OUT_RES_BITS-1);
+    sig_q_ovf <= sig_q(2*OUT_RES_BITS) xor sig_q(2*OUT_RES_BITS-1);
+
     sig_reg_proc : process(clk_i)
     begin
         if rising_edge(clk_i) then
@@ -82,8 +89,18 @@ begin
                 i_reg <= (others => '0');
                 q_reg <= (others => '0');
             else
-                i_reg <= std_logic_vector(sig_i(2*OUT_RES_BITS downto OUT_RES_BITS+1));
-                q_reg <= std_logic_vector(sig_q(2*OUT_RES_BITS downto OUT_RES_BITS+1));
+                if sig_i_ovf = '1' then
+                    i_reg <= (others => not sig_i(2*OUT_RES_BITS));
+                    i_reg(OUT_RES_BITS-1) <= sig_i(2*OUT_RES_BITS);
+                else
+                    i_reg <= std_logic_vector(sig_i(2*OUT_RES_BITS-1 downto OUT_RES_BITS));
+                end if;
+                if sig_q_ovf = '1' then
+                    q_reg <= (others => not sig_q(2*OUT_RES_BITS));
+                    q_reg(OUT_RES_BITS-1) <= sig_q(2*OUT_RES_BITS);
+                else
+                    q_reg <= std_logic_vector(sig_q(2*OUT_RES_BITS-1 downto OUT_RES_BITS));
+                end if;
             end if;
         end if;
     end process sig_reg_proc;

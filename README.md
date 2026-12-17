@@ -50,6 +50,12 @@ The DRAG register does not hold the coefficient β directly. Write
 DRAG = β · 0.6065306597 · AMP / 65535
 ```
 
+`AMP = 65535` is the full output range. For |β| > 1 the output saturates unless the amplitude is limited to
+
+```
+AMP ≤ 65535 · exp((1 − 1/β²) / 2) / |β|
+```
+
 ## Make targets
 
 | Target | Description |
