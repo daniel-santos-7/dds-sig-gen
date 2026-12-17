@@ -44,6 +44,15 @@ architecture tb of sig_gen_tb is
 
     constant REGS : reg_values_t  := to_regs(TC);
 
+    -- Short pulse, so that its last sample is well above zero
+    constant PAIR_REGS : reg_values_t := to_regs((
+        freq_hz   => 10.0e6,
+        phase_deg => 45.0,
+        amp_val   => 65535.0,
+        pulse_len => 12,
+        drag      => 0.5
+    ));
+
     signal clk_en : boolean := false;
     signal clk_i  : std_logic := '0';
     signal rst_i  : std_logic := '0';
@@ -80,6 +89,45 @@ begin
 
     stim_process : process
         variable trig : std_logic_vector(DATA_WIDTH-1 downto 0);
+        variable ref  : std_logic_vector(2*OUT_RES_BITS-1 downto 0);
+
+        -- Fires a short pulse, changes one register while it runs and queues a
+        -- second pulse. Returns the last I/Q sample of the first one.
+        procedure pulse_pair (
+            constant adr  : in  std_logic_vector(ADDR_WIDTH-1 downto 0);
+            constant dat  : in  std_logic_vector(DATA_WIDTH-1 downto 0);
+            variable last : out std_logic_vector(2*OUT_RES_BITS-1 downto 0)
+        ) is
+            variable prev : std_logic := '0';
+        begin
+            wb_write_params(clk_i, wb, PAIR_REGS);
+            wb_write(clk_i, wb, REG_TRIG, x"00000001");
+            wb_write(clk_i, wb, adr, dat);
+            wb_write(clk_i, wb, REG_TRIG, x"00000001");
+            loop
+                wait until rising_edge(clk_i);
+                exit when prev = '1' and active = '0';
+                prev := active;
+                last := sig_i & sig_q;
+            end loop;
+            wait until rising_edge(clk_i);
+            assert active = '1'
+                report "Queued pulse did not start back to back" severity failure;
+            wait until rising_edge(clk_i) and active = '0';
+        end procedure pulse_pair;
+
+        procedure check_pair (
+            constant name : in string;
+            constant adr  : in std_logic_vector(ADDR_WIDTH-1 downto 0);
+            constant dat  : in std_logic_vector(DATA_WIDTH-1 downto 0)
+        ) is
+            variable last : std_logic_vector(2*OUT_RES_BITS-1 downto 0);
+        begin
+            pulse_pair(adr, dat, last);
+            assert last = ref
+                report "Last sample of a pulse used the " & name & " of the next one"
+                severity failure;
+        end procedure check_pair;
     begin
         report "freq=" & img(TC.freq_hz) & " Hz, pulse=" & integer'image(TC.pulse_len) & " cycles";
         clk_en <= true;
@@ -115,6 +163,14 @@ begin
         write_reg_file(REG_FILE, REGS);
 
         save_samples(clk_i, SAMPLES_FILE, sig_i, sig_q, active);
+
+        -- A queued pulse must not disturb the one before it (issue #9)
+        pulse_pair(REG_AMP, PAIR_REGS.amp, ref);
+        check_pair("AMP",  REG_AMP,  x"00000000");
+        check_pair("DRAG", REG_DRAG, x"0000C000");
+        check_pair("FTW",  REG_FTW,  x"40000000");
+        check_pair("POW",  REG_POW,  x"80000000");
+        check_pair("ENV",  REG_ENV,  x"20000000");
 
         clk_en <= false;
         report "Simulation complete";
