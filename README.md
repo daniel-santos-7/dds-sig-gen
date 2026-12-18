@@ -26,7 +26,7 @@ wb_sig_gen              Wishbone B4 pipelined slave
     ├── env_seq         Envelope address generator
     ├── pha_acc         Phase accumulator
     ├── sin_pac         Sine/cosine lookup
-    ├── env_gen         Gaussian and DRAG envelope lookup
+    ├── env_gen         Gaussian and DRAG envelope, interpolated lookup
     └── iq_mod          IQ modulator: (gauss + j·drag)·e^{jθ}
 ```
 

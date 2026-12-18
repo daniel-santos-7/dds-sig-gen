@@ -20,7 +20,8 @@ PULSE_LEN   ?= 200
 
 OUT_RES_BITS ?= 10
 LUT_ADDR_BITS ?= 10
-ENV_LUT_ADDR_BITS ?= 10
+ENV_LUT_ADDR_BITS ?= 7
+ENV_FRAC_BITS ?= 6
 ENV_OUT_RES_BITS ?= 12
 INITIAL_PHASE ?= 0
 FINAL_PHASE ?= 90
@@ -57,7 +58,7 @@ rtl/sine_lut_pkg.vhd: py/gen_lut_pkg.py py/sig_gen.py
 	python3 py/sig_gen.py gen-lut --type sine --addr-bits $(LUT_ADDR_BITS) --res-bits $(OUT_RES_BITS) --init-phase $(INITIAL_PHASE) --final-phase $(FINAL_PHASE) > $@
 
 rtl/envelope_lut_pkg.vhd: py/gen_lut_pkg.py py/sig_gen.py
-	python3 py/sig_gen.py gen-lut --type env --addr-bits $(ENV_LUT_ADDR_BITS) --res-bits $(ENV_OUT_RES_BITS) > $@
+	python3 py/sig_gen.py gen-lut --type env --addr-bits $(ENV_LUT_ADDR_BITS) --res-bits $(ENV_OUT_RES_BITS) --frac-bits $(ENV_FRAC_BITS) > $@
 
 luts: $(LUT_PKGS)
 

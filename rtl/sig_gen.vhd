@@ -11,7 +11,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all;
 use work.sine_lut_pkg.LUT_ADDR_BITS;
 use work.sine_lut_pkg.OUT_RES_BITS;
-use work.envelope_lut_pkg.ENV_LUT_ADDR_BITS;
+use work.envelope_lut_pkg.ENV_ADDR_BITS;
 
 entity sig_gen is
     generic (
@@ -39,7 +39,7 @@ architecture rtl of sig_gen is
 
     signal ctrl_sync     : std_logic;
     signal ctrl_active   : std_logic;
-    signal env_seq_addr  : std_logic_vector(ENV_LUT_ADDR_BITS-1 downto 0);
+    signal env_seq_addr  : std_logic_vector(ENV_ADDR_BITS-1 downto 0);
     signal env_seq_done  : std_logic;
 
     signal ctrl_ftw      : std_logic_vector(PHA_ACC_BITS-1 downto 0);

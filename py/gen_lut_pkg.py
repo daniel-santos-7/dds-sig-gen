@@ -34,10 +34,10 @@ def _header(module: str, description: str) -> str:
             f"{rule}\n\n")
 
 
-def generate_pkg(lut_type, lut_addr_bits=10, out_res_bits=12, initial_phase=0, final_phase=90):
+def generate_pkg(lut_type, lut_addr_bits=10, out_res_bits=12, initial_phase=0, final_phase=90, frac_bits=6):
     if lut_type == "sine":
         return generate_sine_pkg(lut_addr_bits, out_res_bits, initial_phase, final_phase)
-    return generate_env_pkg(lut_addr_bits, out_res_bits)
+    return generate_env_pkg(lut_addr_bits, out_res_bits, frac_bits)
 
 
 def generate_sine_pkg(lut_addr_bits=10, out_res_bits=12, initial_phase=0, final_phase=90):
@@ -75,28 +75,29 @@ package sine_lut_pkg is
 end package sine_lut_pkg;'''
 
 
-def generate_env_pkg(lut_addr_bits=10, out_res_bits=16):
+def generate_env_pkg(lut_addr_bits=7, out_res_bits=12, frac_bits=6):
     samples = 2 ** lut_addr_bits
     half_samples = samples // 2
     amplitude = 2 ** (out_res_bits - 1) - 1
     sigma_range = 4.0
 
+    # One point past the half table: the pulse centre, needed only as the end
+    # of the last interpolation segment. With points at i/samples the centre is
+    # a table point, so inverting the address and the fraction mirrors exactly.
     gauss_values = []
     drag_values = []
-
-    for i in range(half_samples):
-        t = (i / (samples - 1)) * 2 * sigma_range - sigma_range
+    for i in range(half_samples + 1):
+        t = (i / samples) * 2 * sigma_range - sigma_range
         gauss = math.exp(-0.5 * (t ** 2))
-        drag = -t * math.exp(-0.5 * (t ** 2))
-        g_val = int(round(gauss * amplitude))
-        d_val = int(round(drag * amplitude / DRAG_PEAK))
-        g_val = max(0, min(amplitude, g_val))
-        d_val = max(-amplitude, min(amplitude, d_val))
-        gauss_values.append(_int_to_vhdl_bit_str(g_val, out_res_bits))
-        drag_values.append(_int_to_vhdl_bit_str(d_val, out_res_bits))
+        gauss_values.append(int(round(gauss * amplitude)))
+        drag_values.append(int(round(-t * gauss * amplitude / DRAG_PEAK)))
 
-    gauss_lut = ',\n\t\t'.join(gauss_values)
-    drag_lut = ',\n\t\t'.join(drag_values)
+    gauss_diffs = [b - a for a, b in zip(gauss_values, gauss_values[1:])]
+    drag_diffs = [b - a for a, b in zip(drag_values, drag_values[1:])]
+    diff_bits = max(abs(d) for d in gauss_diffs + drag_diffs).bit_length() + 1
+
+    def table(values, bits):
+        return ',\n\t\t'.join(_int_to_vhdl_bit_str(v, bits) for v in values)
 
     return f'''{_header("envelope_lut_pkg", "generated Gaussian envelope and DRAG lookup tables")}library IEEE;
 use IEEE.std_logic_1164.all;
@@ -104,20 +105,33 @@ use IEEE.std_logic_1164.all;
 package envelope_lut_pkg is
 
     constant ENV_LUT_ADDR_BITS : natural := {lut_addr_bits};
+    constant ENV_FRAC_BITS     : natural := {frac_bits};
+    constant ENV_ADDR_BITS     : natural := ENV_LUT_ADDR_BITS + ENV_FRAC_BITS;
     constant ENV_OUT_RES_BITS  : natural := {out_res_bits};
+    constant ENV_DIFF_BITS     : natural := {diff_bits};
 
     -- Named constant so the bound is a natural expression: VHDL-93 rejects a
     -- universal-integer range bound that is not a literal or an attribute.
     constant ENV_LUT_DEPTH : natural := 2 ** (ENV_LUT_ADDR_BITS-1);
 
     type env_lut_array is array (0 to ENV_LUT_DEPTH-1) of std_logic_vector(ENV_OUT_RES_BITS-1 downto 0);
+    type env_diff_array is array (0 to ENV_LUT_DEPTH-1) of std_logic_vector(ENV_DIFF_BITS-1 downto 0);
 
     constant GAUSS_TABLE : env_lut_array := (
-\t\t{gauss_lut}
+\t\t{table(gauss_values[:-1], out_res_bits)}
 \t);
 
     constant DRAG_TABLE : env_lut_array := (
-\t\t{drag_lut}
+\t\t{table(drag_values[:-1], out_res_bits)}
+\t);
+
+    -- Signed difference to the next table point
+    constant GAUSS_DIFF_TABLE : env_diff_array := (
+\t\t{table(gauss_diffs, diff_bits)}
+\t);
+
+    constant DRAG_DIFF_TABLE : env_diff_array := (
+\t\t{table(drag_diffs, diff_bits)}
 \t);
 
 end package envelope_lut_pkg;'''

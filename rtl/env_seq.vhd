@@ -9,7 +9,7 @@
 library IEEE;
 use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all;
-use work.envelope_lut_pkg.ENV_LUT_ADDR_BITS;
+use work.envelope_lut_pkg.ENV_ADDR_BITS;
 
 entity env_seq is
     generic (
@@ -21,7 +21,7 @@ entity env_seq is
         clr_i    : in  std_logic;
         en_i     : in  std_logic;
         step_i   : in  std_logic_vector(ENV_ACC_BITS-1 downto 0);
-        addr_o   : out std_logic_vector(ENV_LUT_ADDR_BITS-1 downto 0);
+        addr_o   : out std_logic_vector(ENV_ADDR_BITS-1 downto 0);
         done_o   : out std_logic
     );
 end entity env_seq;
@@ -53,6 +53,6 @@ begin
     end process env_cnt_reg_proc;
 
     done_o <= env_cnt_done;
-    addr_o <= std_logic_vector(env_cnt_reg(ENV_ACC_BITS-1 downto ENV_ACC_BITS-ENV_LUT_ADDR_BITS));
+    addr_o <= std_logic_vector(env_cnt_reg(ENV_ACC_BITS-1 downto ENV_ACC_BITS-ENV_ADDR_BITS));
 
 end architecture rtl;

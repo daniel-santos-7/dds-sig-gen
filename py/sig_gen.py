@@ -38,6 +38,7 @@ def create_parser():
     gl.add_argument("--type", required=True, choices=["sine", "env"])
     gl.add_argument("--addr-bits", type=int, default=10)
     gl.add_argument("--res-bits", type=int, default=12)
+    gl.add_argument("--frac-bits", type=int, default=6, help="envelope interpolation bits")
     gl.add_argument("--init-phase", type=int, default=0)
     gl.add_argument("--final-phase", type=int, default=90)
 
@@ -77,7 +78,7 @@ def main(args):
         return
         
     if args.command == "gen-lut":
-        print(generate_pkg(args.type, args.addr_bits, args.res_bits, args.init_phase, args.final_phase))
+        print(generate_pkg(args.type, args.addr_bits, args.res_bits, args.init_phase, args.final_phase, args.frac_bits))
         return
 
 if __name__ == "__main__":
