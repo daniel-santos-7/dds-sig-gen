@@ -7,4 +7,5 @@ py/.venv
 py/__pycache__
 .import
 .make
-AGENTS.md
+/*.md
+!/README.md
