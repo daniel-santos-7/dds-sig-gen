@@ -12,11 +12,11 @@ RTL_TOP = sig_gen
 TBS_TOP = sig_gen_tb
 
 CLK_FREQ_HZ ?= 100e6
-FREQ_HZ     ?= 100000
+FREQ_HZ     ?= 5000000
 PHASE_DEG   ?= 0
 AMP_VAL     ?= 65535
 DRAG_COEFF  ?= 0.5
-PULSE_LEN   ?= 200
+PULSE_LEN   ?= 1000
 
 OUT_RES_BITS ?= 10
 LUT_ADDR_BITS ?= 10

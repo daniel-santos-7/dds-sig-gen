@@ -69,7 +69,7 @@ AMP ≤ 65535 · exp((1 − 1/β²) / 2) / |β|
 | `make luts`     | Regenerate the lookup tables |
 | `make clean`    | Remove build and simulation output |
 
-Main simulation parameters, with their defaults: `FREQ_HZ=100000`, `PHASE_DEG=0`, `AMP_VAL=65535`, `PULSE_LEN=200`, `DRAG_COEFF=0.5`.
+Main simulation parameters, with their defaults: `FREQ_HZ=5000000`, `PHASE_DEG=0`, `AMP_VAL=65535`, `PULSE_LEN=1000`, `DRAG_COEFF=0.5`.
 
 `DRAG_COEFF` is the raw register value. It is not β.
 
