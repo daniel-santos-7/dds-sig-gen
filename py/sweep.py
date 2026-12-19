@@ -4,7 +4,7 @@
 Runs `make run` for every combination of FREQ_HZ / DRAG_COEFF / PULSE_LEN
 (and optionally AMP_VAL / PHASE_DEG), fits each resulting samples.txt with
 sine_fit.IQFit, and appends one row per combination to a CSV. Meant to
-replace point-by-point `make run && make fit` exploration with a systematic
+replace point-by-point `make run && make analyze` exploration with a systematic
 sweep (e.g. characterizing the valid DRAG_COEFF range, or frequency-dependent
 phase-truncation spurs).
 """

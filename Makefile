@@ -44,7 +44,7 @@ GHDL_RUNOPTS += -gSAMPLES_FILE=$(SAMPLES_FILE)
 GHDL_RUNOPTS += -gCASE_FILE=$(TEST_CASE_FILE)
 GHDL_RUNOPTS += -gREG_FILE=$(REG_VALUES_FILE)
 
-.PHONY: run analyze fit raw spectrum clean distclean luts figures
+.PHONY: run analyze clean distclean luts figures
 
 $(WORKDIR) $(OUTDIR) $(TESTDIR):
 	@mkdir -p $@
@@ -73,16 +73,10 @@ luts: $(LUT_PKGS)
 run: .make | $(OUTDIR) $(TESTDIR)
 	@$(GHDL) run $(TBS_TOP) $(GHDL_RUNOPTS)
 
-raw: $(VENVDIR) $(SAMPLES_FILE)
+analyze: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py raw --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/raw.txt --plot $(TESTDIR)
-
-fit: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py fit --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --freq $(FREQ_HZ) --output $(TESTDIR)/fit.txt --plot $(TESTDIR)
-
-spectrum: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py spectrum --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/spectrum.txt --plot $(TESTDIR)
-
-analyze: raw fit spectrum
 
 sweep: $(VENVDIR)
 	@$(VENVDIR)/bin/python3 py/sweep.py $(SWEEP_ARGS)

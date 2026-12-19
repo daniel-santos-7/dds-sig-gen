@@ -10,7 +10,7 @@ Requirements: [GHDL](https://ghdl.github.io/ghdl/) and Python 3. The Python depe
 
 ```bash
 make run     FREQ_HZ=1234567 PULSE_LEN=2000   # simulate one pulse
-make fit     FREQ_HZ=1234567 PULSE_LEN=2000   # fit the ideal model to the samples
+make analyze FREQ_HZ=1234567 PULSE_LEN=2000   # fit the ideal model and compute spectral metrics
 make figures FREQ_HZ=1234567 PULSE_LEN=2000   # plot the pulse
 ```
 
@@ -61,9 +61,7 @@ AMP ≤ 65535 · exp((1 − 1/β²) / 2) / |β|
 | Target | Description |
 |--------|-------------|
 | `make run`      | Simulate one pulse |
-| `make analyze`  | Run `raw`, `fit` and `spectrum` |
-| `make fit`      | Fit the ideal pulse model to the samples |
-| `make spectrum` | Spectral metrics |
+| `make analyze`  | Estimate raw parameters, fit the ideal pulse model and compute spectral metrics |
 | `make figures`  | Plot the pulse |
 | `make sweep`    | Run and fit over a parameter grid |
 | `make luts`     | Regenerate the lookup tables |
