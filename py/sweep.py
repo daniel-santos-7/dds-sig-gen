@@ -116,10 +116,10 @@ def error_row(freq, phase, amp, pulse_len, drag, message):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--freq", default="100000", help="comma-separated FREQ_HZ values")
+    ap.add_argument("--freq", default="5000000", help="comma-separated FREQ_HZ values")
     ap.add_argument("--phase", default="0", help="comma-separated PHASE_DEG values")
     ap.add_argument("--amp", default="65535", help="comma-separated AMP_VAL values")
-    ap.add_argument("--pulse-len", default="200", help="comma-separated PULSE_LEN values")
+    ap.add_argument("--pulse-len", default="1000", help="comma-separated PULSE_LEN values")
     ap.add_argument("--drag", default="0.5", help="comma-separated DRAG_COEFF values")
     ap.add_argument("--clk", type=float, default=100e6, help="clock frequency for analysis (Hz)")
     ap.add_argument("--out", default=os.path.join(REPO_ROOT, "output", "sweep_results.csv"))
