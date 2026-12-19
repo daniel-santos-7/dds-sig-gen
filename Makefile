@@ -52,6 +52,7 @@ $(WORKDIR) $(OUTDIR) $(TESTDIR):
 $(VENVDIR): py/requirements.txt
 	@python3 -m venv $(VENVDIR)
 	$(VENVDIR)/bin/python3 -m pip install -r $<
+	@touch $@
 
 rtl/sine_lut_pkg.vhd: py/gen_lut_pkg.py py/sig_gen.py
 	python3 py/sig_gen.py gen-lut --type sine --addr-bits $(LUT_ADDR_BITS) --res-bits $(OUT_RES_BITS) --init-phase $(INITIAL_PHASE) --final-phase $(FINAL_PHASE) > $@
