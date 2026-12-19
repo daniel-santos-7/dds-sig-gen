@@ -19,7 +19,6 @@ import time
 import numpy as np
 from scipy.signal import periodogram
 
-from raw import Raw
 from sine_fit import IQFit
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,9 +71,9 @@ def residual_sfdr_db(values, model_values, clk_freq_hz):
 FIELDS = [
     "freq_hz", "phase_deg", "amp_val", "pulse_len", "drag_coeff",
     "fit_ok", "error",
-    "i_rms", "i_freq_fit_hz", "i_freq_err_ppm", "i_phase_fit_deg",
+    "i_rms", "i_phase_fit_deg",
     "i_beta_fit", "i_beta_ratio", "i_residual_sfdr_db",
-    "q_rms", "q_freq_fit_hz", "q_phase_fit_deg",
+    "q_rms", "q_phase_fit_deg",
     "q_beta_fit", "q_beta_ratio", "q_residual_sfdr_db",
     "jitter_ui",
 ]
@@ -86,7 +85,7 @@ def analyze_combo(freq, phase, amp, pulse_len, drag_str, clk_freq_hz):
     data = np.loadtxt(samples_path, delimiter=",")
     i_vals, q_vals = data[:, 0], data[:, 1]
 
-    fit = IQFit(i_vals, q_vals, clk_freq_hz)
+    fit = IQFit(i_vals, q_vals, clk_freq_hz, freq)
 
     drag = float(drag_str)
     row = {
@@ -96,12 +95,10 @@ def analyze_combo(freq, phase, amp, pulse_len, drag_str, clk_freq_hz):
     }
     for label, ch, values in (("i", fit.i, i_vals), ("q", fit.q, q_vals)):
         row[f"{label}_rms"] = ch.rms
-        row[f"{label}_freq_fit_hz"] = ch.freq
         row[f"{label}_phase_fit_deg"] = ch.phase_deg
         row[f"{label}_beta_fit"] = ch.beta
         row[f"{label}_beta_ratio"] = ch.beta / drag if drag != 0 else float("nan")
         row[f"{label}_residual_sfdr_db"] = residual_sfdr_db(values, ch.model_values(), clk_freq_hz)
-    row["i_freq_err_ppm"] = (fit.i.freq - freq) / freq * 1e6 if freq else float("nan")
     j = fit.jitter
     row["jitter_ui"] = j if j is not None else float("nan")
     return row

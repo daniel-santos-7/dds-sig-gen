@@ -103,7 +103,7 @@ def pulse_iq(r, bits):
 
 
 def pulse_fit(r, bits):
-    fit = IQFit(r.i, r.q, r.clk)
+    fit = IQFit(r.i, r.q, r.clk, r.freq)
     fig, axes = plt.subplots(2, 1, figsize=(6.4, 4.6), sharex=True)
     for ax, vals, ch, color, name in ((axes[0], r.i, fit.i, COLOR_I, "I"),
                                       (axes[1], r.q, fit.q, COLOR_Q, "Q")):

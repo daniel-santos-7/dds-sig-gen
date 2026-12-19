@@ -76,7 +76,7 @@ raw: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py raw --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/raw.txt --plot $(TESTDIR)
 
 fit: $(VENVDIR) $(SAMPLES_FILE)
-	@$(VENVDIR)/bin/python3 py/sig_gen.py fit --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/fit.txt --plot $(TESTDIR)
+	@$(VENVDIR)/bin/python3 py/sig_gen.py fit --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --freq $(FREQ_HZ) --output $(TESTDIR)/fit.txt --plot $(TESTDIR)
 
 spectrum: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py spectrum --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/spectrum.txt --plot $(TESTDIR)

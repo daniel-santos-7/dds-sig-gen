@@ -3,7 +3,6 @@ from scipy.optimize import curve_fit
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from raw import Raw
 
 
 def _i_model(t, A, sigma, t0, freq, phase, beta, offset):
@@ -23,21 +22,26 @@ def _q_model(t, A, sigma, t0, freq, phase, beta, offset):
 
 
 class Channel:
-    def __init__(self, values, t, model_func, p0, label):
+    def __init__(self, values, t, model_func, p0, freq, label):
         self._label = label
-        self._model_func = model_func
+        # Held at the programmed value: to first order in beta, the DRAG term of a
+        # Gaussian pulse is the same as a frequency offset, so fitting both makes
+        # beta meaningless when it is small (issue #14).
+        self._freq = freq
+        self._model_func = lambda t, A, sigma, t0, phase, beta, offset: model_func(
+            t, A, sigma, t0, freq, phase, beta, offset)
         self._t = t
         self._values = values.astype(np.float64)
 
         try:
-            popt, _ = curve_fit(model_func, t, self._values, p0=p0, maxfev=20000)
+            popt, _ = curve_fit(self._model_func, t, self._values, p0=p0, maxfev=20000)
         except (RuntimeError, ValueError):
             raise RuntimeError(
                 f"Channel {label}: fit did not converge "
                 f"({len(values)} samples, {len(p0)} parameters). "
                 "Try a higher FREQ_HZ or PULSE_LEN."
             )
-        self._A, self._sigma, self._t0, self._freq, self._phase, self._beta, self._offset = popt
+        self._A, self._sigma, self._t0, self._phase, self._beta, self._offset = popt
         self._rms = np.sqrt(np.mean((self._values - self.model_values()) ** 2))
 
     @property
@@ -78,7 +82,7 @@ class Channel:
 
     def model_values(self):
         return self._model_func(self._t, self._A, self._sigma, self._t0,
-                                self._freq, self._phase, self._beta, self._offset)
+                                self._phase, self._beta, self._offset)
 
     def __str__(self):
         return (
@@ -86,7 +90,7 @@ class Channel:
             f"  Amplitude           {self._A:>13.3f}\n"
             f"  Sigma               {self._sigma * 1e6:>13.3f} us\n"
             f"  Center              {self._t0 * 1e6:>13.3f} us\n"
-            f"  Frequency           {self._freq:>13.6f} Hz\n"
+            f"  Frequency           {self._freq:>13.6f} Hz (fixed)\n"
             f"  Phase               {self.phase_deg:>13.3f} deg\n"
             f"  DRAG coeff (beta)   {self._beta:>13.6f}\n"
             f"  DC offset           {self._offset:>13.3f}\n"
@@ -97,31 +101,42 @@ class Channel:
 
 
 class IQFit:
-    def __init__(self, i_values, q_values, clk_frequency):
+    def __init__(self, i_values, q_values, clk_frequency, freq):
         n = len(i_values)
         if n < 4:
             raise ValueError("not enough samples for analysis")
 
         self._t = np.arange(n) / clk_frequency
-        est = Raw(i_values, q_values, clk_frequency)
 
         window_us = n / clk_frequency * 1e6
-        ncycles = window_us * est.i.freq * 1e-6
+        ncycles = window_us * freq * 1e-6
         if ncycles < 1.0:
             raise ValueError(
                 f"Data window ({window_us:.1f} µs) contains only {ncycles:.2f} cycle(s) "
-                f"at {est.i.freq:.0f} Hz. Need at least ~1 full cycle for a reliable fit. "
-                "Use higher FREQ_HZ or increase CLK_PERIODS."
+                f"at {freq:.0f} Hz. Need at least ~1 full cycle for a reliable fit. "
+                "Use higher FREQ_HZ or PULSE_LEN."
             )
-        mag = np.sqrt(est.i.values ** 2 + est.q.values ** 2)
-        env_amp = float(np.max(mag) - np.min(mag))
-        env_center = float(est.i._t[np.argmax(mag)])
 
-        p0_i = [env_amp, est.i.sigma, env_center, est.i.freq, est.i.phase, est.i.beta, est.i.offset]
-        p0_q = [env_amp, est.i.sigma, env_center, est.i.freq, est.i.phase, est.i.beta, est.q.offset]
+        p0 = self._initial_guess(i_values, q_values, freq)
+        self._i = Channel(i_values, self._t, _i_model, p0, freq, "I")
+        self._q = Channel(q_values, self._t, _q_model, p0, freq, "Q")
 
-        self._i = Channel(i_values, self._t, _i_model, p0_i, "I")
-        self._q = Channel(q_values, self._t, _q_model, p0_q, "Q")
+    def _initial_guess(self, i_values, q_values, freq):
+        """Estimate the pulse from I + jQ = g * exp(j*omega_t) * (1 - j*beta*tau)."""
+        z = i_values + 1j * q_values
+        power = np.abs(z) ** 2
+        if not np.any(power):
+            raise ValueError("all samples are zero")
+        t0 = np.sum(self._t * power) / np.sum(power)
+        sigma = np.sqrt(2 * np.sum((self._t - t0) ** 2 * power) / np.sum(power))
+        tau = (self._t - t0) / sigma
+        g = np.exp(-0.5 * tau ** 2)
+
+        base = z * np.exp(-2j * np.pi * freq * (self._t - t0))
+        peak = np.sum(base * g) / np.sum(g ** 2)
+        base = base * np.exp(-1j * np.angle(peak)) / np.abs(peak)
+        beta = -np.sum(base.imag * tau * g) / np.sum((tau * g) ** 2)
+        return [np.abs(peak), sigma, t0, np.angle(peak), beta, 0.0]
 
     @property
     def i(self):
