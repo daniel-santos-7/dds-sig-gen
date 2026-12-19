@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Plot the dissertation figures from a finished simulation.
 
 Reads samples.txt, test_case.txt and reg_values.txt from a test directory
@@ -6,8 +5,8 @@ written by `make run` and saves the figures next to them, as .pdf, .png and
 .svg. Nothing is simulated here: run `make run` first, then `make figures`
 with the same overrides (or pass the directory directly).
 
-    python3 py/figures.py output/test_10000000hz_0deg_24000_120len_0.111drag
-    python3 py/figures.py DIR --only pulse_iq pulse_fit
+    python3 py/sig_gen.py figures output/test_10000000hz_0deg_24000_120len_0.111drag
+    python3 py/sig_gen.py figures DIR --only pulse_iq pulse_fit
 
 Figures:
     pulse_iq        I and Q as step plots against time
@@ -18,7 +17,6 @@ Figures:
 Titles give the physical beta, derived from the DRAG CSR through the DRAG
 contract (DRAG_csr = beta * DRAG_PEAK * AMP/65535, see CLAUDE.md).
 """
-import argparse
 import os
 import re
 import sys
@@ -168,16 +166,11 @@ def pulse_cycles(r, bits):
 FIGURES = {f.__name__: f for f in (pulse_iq, pulse_fit, pulse_envelope, pulse_cycles)}
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("dirs", nargs="+", metavar="TEST_DIR", help="output/test_... directories")
-    ap.add_argument("--clk", type=float, default=100e6, help="clock frequency (Hz)")
-    ap.add_argument("--only", nargs="+", metavar="FIGURE", default=list(FIGURES),
-                    help=f"figures to plot (default: all): {', '.join(FIGURES)}")
-    args = ap.parse_args()
-    unknown = [n for n in args.only if n not in FIGURES]
+def plot_figures(args):
+    names = args.only or list(FIGURES)
+    unknown = [n for n in names if n not in FIGURES]
     if unknown:
-        ap.error(f"unknown figure(s): {', '.join(unknown)}; choose from {', '.join(FIGURES)}")
+        sys.exit(f"unknown figure(s): {', '.join(unknown)}; choose from {', '.join(FIGURES)}")
 
     bits = out_res_bits()
     failed = False
@@ -188,7 +181,7 @@ def main():
             print(f"{d}: cannot read test files ({e}); run `make run` first", file=sys.stderr)
             failed = True
             continue
-        for name in args.only:
+        for name in names:
             try:
                 fig = FIGURES[name](r, bits)
             except Exception as e:  # e.g. IQFit not converging on too few carrier cycles
@@ -200,7 +193,3 @@ def main():
             plt.close(fig)
             print(f"{os.path.join(d, name)}.{{{','.join(FORMATS)}}}")
     sys.exit(1 if failed else 0)
-
-
-if __name__ == "__main__":
-    main()

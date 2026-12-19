@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import argparse
-import sys
+import os
 
 from gen_lut_pkg import generate_pkg
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_iq_data(path):
     import numpy as np
@@ -34,6 +36,20 @@ def create_parser():
     sp.add_argument("--clk", type=float, required=True)
     sp.add_argument("--output", default=None)
     sp.add_argument("--plot", default=None)
+
+    sw = subparsers.add_parser("sweep", help="simulate and fit a grid of parameters into a CSV")
+    sw.add_argument("--freq", default="5000000", help="comma-separated FREQ_HZ values")
+    sw.add_argument("--phase", default="0", help="comma-separated PHASE_DEG values")
+    sw.add_argument("--amp", default="65535", help="comma-separated AMP_VAL values")
+    sw.add_argument("--pulse-len", default="1000", help="comma-separated PULSE_LEN values")
+    sw.add_argument("--drag", default="0.5", help="comma-separated DRAG_COEFF values")
+    sw.add_argument("--clk", type=float, default=100e6, help="clock frequency for analysis (Hz)")
+    sw.add_argument("--out", default=os.path.join(REPO_ROOT, "output", "sweep_results.csv"))
+
+    fg = subparsers.add_parser("figures", help="plot the figures of finished simulations")
+    fg.add_argument("dirs", nargs="+", metavar="TEST_DIR", help="output/test_... directories")
+    fg.add_argument("--clk", type=float, default=100e6, help="clock frequency (Hz)")
+    fg.add_argument("--only", nargs="+", metavar="FIGURE", help="figures to plot (default: all)")
 
     gl = subparsers.add_parser("gen-lut", help="generate LUT VHDL package")
     gl.add_argument("--type", required=True, choices=["sine", "env"])
@@ -77,6 +93,16 @@ def main(args):
         if args.plot: spec.plot(args.plot)
         return
         
+    if args.command == "sweep":
+        from sweep import run_sweep
+        run_sweep(args)
+        return
+
+    if args.command == "figures":
+        from figures import plot_figures
+        plot_figures(args)
+        return
+
     if args.command == "gen-lut":
         print(generate_pkg(args.type, args.addr_bits, args.res_bits, args.init_phase, args.final_phase))
         return

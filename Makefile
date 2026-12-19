@@ -79,10 +79,10 @@ analyze: $(VENVDIR) $(SAMPLES_FILE)
 	@$(VENVDIR)/bin/python3 py/sig_gen.py spectrum --data $(SAMPLES_FILE) --clk $(CLK_FREQ_HZ) --output $(TESTDIR)/spectrum.txt --plot $(TESTDIR)
 
 sweep: $(VENVDIR)
-	@$(VENVDIR)/bin/python3 py/sweep.py $(SWEEP_ARGS)
+	@$(VENVDIR)/bin/python3 py/sig_gen.py sweep $(SWEEP_ARGS)
 
 figures: $(VENVDIR) $(SAMPLES_FILE)
-	@$(VENVDIR)/bin/python3 py/figures.py $(TESTDIR) --clk $(CLK_FREQ_HZ) $(FIGURES_ARGS)
+	@$(VENVDIR)/bin/python3 py/sig_gen.py figures $(TESTDIR) --clk $(CLK_FREQ_HZ) $(FIGURES_ARGS)
 
 clean:
 	@$(GHDL) clean $(GHDL_OPTS)

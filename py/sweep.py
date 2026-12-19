@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Batch-sweep make run + fit analysis over a grid of simulation parameters.
 
 Runs `make run` for every combination of FREQ_HZ / DRAG_COEFF / PULSE_LEN
@@ -8,7 +7,6 @@ replace point-by-point `make run && make analyze` exploration with a systematic
 sweep (e.g. characterizing the valid DRAG_COEFF range, or frequency-dependent
 phase-truncation spurs).
 """
-import argparse
 import csv
 import itertools
 import os
@@ -114,17 +112,7 @@ def error_row(freq, phase, amp, pulse_len, drag, message):
     return row
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--freq", default="5000000", help="comma-separated FREQ_HZ values")
-    ap.add_argument("--phase", default="0", help="comma-separated PHASE_DEG values")
-    ap.add_argument("--amp", default="65535", help="comma-separated AMP_VAL values")
-    ap.add_argument("--pulse-len", default="1000", help="comma-separated PULSE_LEN values")
-    ap.add_argument("--drag", default="0.5", help="comma-separated DRAG_COEFF values")
-    ap.add_argument("--clk", type=float, default=100e6, help="clock frequency for analysis (Hz)")
-    ap.add_argument("--out", default=os.path.join(REPO_ROOT, "output", "sweep_results.csv"))
-    args = ap.parse_args()
-
+def run_sweep(args):
     freqs = parse_grid(args.freq, int)
     phases = parse_grid(args.phase, int)
     amps = parse_grid(args.amp, int)
@@ -163,7 +151,3 @@ def main():
             f.flush()
 
     print(f"Done. Results in {args.out}", file=sys.stderr)
-
-
-if __name__ == "__main__":
-    main()
